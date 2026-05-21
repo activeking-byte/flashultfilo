@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Filosofia — Nietzsche & Freud</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1f1f1f;
+    --border: #2a2a2a;
+    --accent: #c9a84c;
+    --accent2: #7c6dfa;
+    --text: #e8e0d0;
+    --text-dim: #7a7060;
+    --correct: #4caf7d;
+    --wrong: #e05c5c;
+    --tag-n: #c9a84c22;
+    --tag-f: #7c6dfa22;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.35;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 3rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  header h1 em { color: var(--accent); font-style: italic; }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .stat-pill span { color: var(--accent); font-weight: 500; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    padding: 1rem 3rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-label { color: var(--text-dim); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-right: 0.5rem; }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 0.35rem 0.9rem;
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .filter-btn.active-f { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    padding: 0.8rem 3rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.4s ease;
+    border-radius: 2px;
+  }
+
+  .progress-text { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+  /* MAIN */
+  main {
+    padding: 2rem 3rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1px;
+    background: var(--border);
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg);
+    padding: 1.8rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 200px;
+  }
+
+  .card:hover { background: var(--surface); }
+  .card.answered { pointer-events: none; }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .card-num {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .tags {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    border-radius: 1px;
+    border: 1px solid transparent;
+  }
+
+  .tag-nietzsche { background: var(--tag-n); border-color: #c9a84c44; color: var(--accent); }
+  .tag-freud { background: var(--tag-f); border-color: #7c6dfa44; color: var(--accent2); }
+  .tag-type { background: var(--surface2); border-color: var(--border); color: var(--text-dim); }
+
+  .card-question {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+
+  /* FLASHCARD */
+  .flashcard-inner {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 130px;
+  }
+
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+
+  .flashcard-front, .flashcard-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .flashcard-back {
+    transform: rotateY(180deg);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    border-radius: 2px;
+  }
+
+  .flashcard-back .answer-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .flashcard-back .answer-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .flip-hint {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-align: right;
+    margin-top: auto;
+  }
+
+  /* TRUE/FALSE */
+  .tf-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+  }
+
+  .tf-btn {
+    flex: 1;
+    padding: 0.7rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+
+  .tf-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tf-btn.correct { background: var(--correct); border-color: var(--correct); color: #fff; }
+  .tf-btn.wrong { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+  .tf-btn.reveal-correct { border-color: var(--correct); color: var(--correct); }
+
+  /* MULTIPLE CHOICE */
+  .mc-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: auto;
+  }
+
+  .mc-btn {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    border-radius: 2px;
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+  }
+
+  .mc-btn:hover { border-color: var(--accent); color: var(--text); }
+  .mc-btn .opt-letter { color: var(--accent); flex-shrink: 0; }
+  .mc-btn.correct { background: #4caf7d15; border-color: var(--correct); color: var(--correct); }
+  .mc-btn.wrong { background: #e05c5c15; border-color: var(--wrong); color: var(--wrong); }
+  .mc-btn.reveal-correct { border-color: var(--correct); color: var(--correct); }
+
+  /* FILL IN BLANK */
+  .fill-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: auto;
+  }
+
+  .fill-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 0.6rem 0.8rem;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  .fill-input:focus { border-color: var(--accent); }
+  .fill-input.correct { border-color: var(--correct); background: #4caf7d10; }
+  .fill-input.wrong { border-color: var(--wrong); background: #e05c5c10; }
+
+  .fill-submit {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    align-self: flex-start;
+  }
+
+  .fill-submit:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feedback-text {
+    font-size: 12px;
+    color: var(--correct);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .feedback-text.wrong { color: var(--wrong); }
+
+  /* RESULT OVERLAY */
+  .result-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .result-badge.show { opacity: 1; }
+  .result-badge.correct { background: var(--correct); }
+  .result-badge.wrong { background: var(--wrong); }
+
+  /* SCORE FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .score-display {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .score-item { text-align: center; }
+  .score-num { font-family: 'Playfair Display', serif; font-size: 2rem; display: block; }
+  .score-num.c { color: var(--correct); }
+  .score-num.w { color: var(--wrong); }
+  .score-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.7rem 1.5rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* HIDDEN */
+  .card.hidden { display: none; }
+
+  @media (max-width: 600px) {
+    header, .filter-bar, .progress-wrap, main, footer {
+      padding-left: 1.2rem;
+      padding-right: 1.2rem;
+    }
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Filosofia — <em>Nietzsche</em> & Freud</h1>
+  <div class="header-meta">
+    <div class="stat-pill">Domande: <span id="total-count">150</span></div>
+    <div class="stat-pill">Completate: <span id="done-count">0</span></div>
+    <div class="stat-pill">Punteggio: <span id="score-pct">—</span></div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <span class="filter-label">Filtro:</span>
+  <button class="filter-btn active" data-filter="all">Tutti</button>
+  <button class="filter-btn" data-filter="nietzsche">Nietzsche</button>
+  <button class="filter-btn" data-filter="freud">Freud</button>
+  <button class="filter-btn" data-filter="flashcard">Flashcard</button>
+  <button class="filter-btn" data-filter="tf">Vero/Falso</button>
+  <button class="filter-btn" data-filter="mc">Scelta multipla</button>
+  <button class="filter-btn" data-filter="fill">Completamento</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <span class="progress-text" id="progress-text">0 / 150</span>
+</div>
+
+<main id="cards-container"></main>
+
+<footer>
+  <div class="score-display">
+    <div class="score-item">
+      <span class="score-num c" id="correct-count">0</span>
+      <span class="score-label">Corrette</span>
+    </div>
+    <div class="score-item">
+      <span class="score-num w" id="wrong-count">0</span>
+      <span class="score-label">Sbagliate</span>
+    </div>
+    <div class="score-item">
+      <span class="score-num" id="remaining-count" style="color:var(--text-dim)">150</span>
+      <span class="score-label">Rimanenti</span>
+    </div>
+  </div>
+  <button class="reset-btn" id="reset-btn">↺ Ricomincia</button>
+</footer>
+
+<script>
+const questions = [
+  // ===== FLASHCARD — NIETZSCHE =====
+  { id:1, type:'flashcard', topic:'nietzsche', q:'Chi è Nietzsche nel contesto della crisi della civiltà occidentale?', a:'È il principale interprete della crisi della civiltà occidentale: analizza la società di massa, critica i valori moderni e cerca vie di riscatto dai condizionamenti filosofici, etici e religiosi.' },
+  { id:2, type:'flashcard', topic:'nietzsche', q:'Cosa distingue i tre periodi principali del pensiero di Nietzsche?', a:'Periodo giovanile (filologico-romantico), periodo illuministico-critico e fase matura (del meriggio) con lo Zarathustra. Ogni fase approfondisce e radicalizza la precedente.' },
+  { id:3, type:'flashcard', topic:'nietzsche', q:'Cosa rappresenta la "nascita della tragedia" secondo Nietzsche?', a:'Opera del 1872 in cui analizza il contrasto tra spirito apollineo (ordine, razionalità) e dionisiaco (caos, vitalità), sostenendo che la vera tragedia greca li fondeva armonicamente.' },
+  { id:4, type:'flashcard', topic:'nietzsche', q:'Cosa intende Nietzsche con "spirito apollineo"?', a:'L\'impulso verso ordine, misura, armonia, bellezza formale e razionalità — simboleggiato da Apollo.' },
+  { id:5, type:'flashcard', topic:'nietzsche', q:'Cosa intende Nietzsche con "spirito dionisiaco"?', a:'L\'impulso vitalistico, caotico, creativo e distruttivo insieme — simboleggiato da Dioniso. È la forza primordiale della vita.' },
+  { id:6, type:'flashcard', topic:'nietzsche', q:'Perché Nietzsche critica Socrate?', a:'Perché Socrate ha inaugurato il razionalismo che esalta la ragione a scapito degli istinti e del dionisiaco, segnando l\'inizio della decadenza artistica e culturale dell\'Occidente.' },
+  { id:7, type:'flashcard', topic:'nietzsche', q:'Cos\'è la "morale del gregge"?', a:'La morale dominante che, secondo Nietzsche, livella gli individui, li rende passivi e li sottomette a valori mediocri imposti dalla società di massa.' },
+  { id:8, type:'flashcard', topic:'nietzsche', q:'Cosa significa per Nietzsche "Dio è morto"?', a:'Non è solo l\'ateismo: significa il crollo di tutti i valori assoluti su cui si reggeva la civiltà occidentale — metafisica, morale cristiana, certezze scientifiche.' },
+  { id:9, type:'flashcard', topic:'nietzsche', q:'Chi è il Superuomo (Übermensch)?', a:'Non un uomo fisicamente superiore, ma un tipo umano nuovo capace di creare nuovi valori dopo la morte di Dio, fedele alla terra, dionisiaco, al di là del bene e del male.' },
+  { id:10, type:'flashcard', topic:'nietzsche', q:'Cos\'è l\'eterno ritorno dell\'uguale?', a:'La concezione secondo cui l\'universo, ogni istante e ogni essere vivente è destinato a ripetersi eternamente, uguale a sé stesso, in un ciclo infinito.' },
+  { id:11, type:'flashcard', topic:'nietzsche', q:'Cos\'è la volontà di potenza?', a:'Non solo volontà di dominio: è l\'essenza della vita, l\'impulso a crescere, auto-affermarsi e andare oltre le proprie condizioni di partenza. Coincide con la vita stessa.' },
+  { id:12, type:'flashcard', topic:'nietzsche', q:'Cos\'è l\'amor fati?', a:'La capacità di volere e desiderare il proprio destino — non solo accettarlo con rassegnazione, ma amarlo attivamente, trasformando il "così fu" in "così volli che fosse".' },
+  { id:13, type:'flashcard', topic:'nietzsche', q:'Come distingue Nietzsche il nichilismo passivo da quello attivo?', a:'Il nichilismo passivo è l\'atteggiamento debole di chi cede allo smarrimento; quello attivo è la condizione degli spiriti liberi che affrontano il vuoto e lo trasformano in libertà creatrice.' },
+  { id:14, type:'flashcard', topic:'nietzsche', q:'Cos\'è la "trasvalutazione dei valori"?', a:'Non la sostituzione di vecchi valori con nuovi assoluti, ma un nuovo modo di rapportarsi ai valori: come libere manifestazioni umane, non fondamenti eterni.' },
+  { id:15, type:'flashcard', topic:'nietzsche', q:'Quali sono le tre metamorfosi descritte nello Zarathustra?', a:'Il cammello (porta i pesi della tradizione), il leone (critica e si ribella con "io voglio"), il fanciullo (innocenza creatrice del superuomo, dice sì alla vita).' },
+  { id:16, type:'flashcard', topic:'nietzsche', q:'Cosa rappresenta il "cammello" nelle tre metamorfosi?', a:'L\'uomo che sopporta il peso della tradizione morale e religiosa, il "tu devi" imposto dall\'esterno.' },
+  { id:17, type:'flashcard', topic:'nietzsche', q:'Cosa rappresenta il "leone" nelle tre metamorfosi?', a:'La fase critica: rifiuta la vecchia morale opponendo "io voglio" al "tu devi", ma non è ancora capace di creare nuovi valori.' },
+  { id:18, type:'flashcard', topic:'nietzsche', q:'Cosa rappresenta il "fanciullo" nelle tre metamorfosi?', a:'Il superuomo: innocenza, oblio, libertà creatrice. Non ritorno all\'infanzia, ma una nuova fanciullezza capace di creare significati.' },
+  { id:19, type:'flashcard', topic:'nietzsche', q:'Cos\'è la "malattia storica" per Nietzsche?', a:'L\'eccesso di storicismo che ha trasformato gli uomini moderni in enciclopedie ambulanti passive, incapaci di agire e creare storia propria.' },
+  { id:20, type:'flashcard', topic:'nietzsche', q:'Quali sono i tre tipi di storia secondo Nietzsche?', a:'Storia monumentale (modelli del passato per agire), antiquaria (rispetto delle proprie radici), critica (giudizio del passato per liberarsene).' },
+  { id:21, type:'flashcard', topic:'nietzsche', q:'Cosa critica Nietzsche nel positivismo?', a:'La pretesa di conoscere verità oggettive e assolute. Per Nietzsche non esistono fatti, solo interpretazioni soggettive e prospettive parziali della realtà.' },
+  { id:22, type:'flashcard', topic:'nietzsche', q:'Cos\'è il prospettivismo di Nietzsche?', a:'La concezione per cui ogni rappresentazione del mondo è parziale e prospettica; quella che chiamiamo verità è solo una delle infinite interpretazioni possibili.' },
+  { id:23, type:'flashcard', topic:'nietzsche', q:'Perché Nietzsche si allontana da Wagner?', a:'Quando Wagner si converte al cristianesimo, abbandonando lo spirito dionisiaco vitalistico in favore di una morale di rinuncia e rassegnazione.' },
+  { id:24, type:'flashcard', topic:'nietzsche', q:'Cos\'è la "genealogia della morale"?', a:'Il metodo con cui Nietzsche risale alle origini dei valori morali, dimostrando che non hanno origine divina ma nascono da dinamiche sociali: la morale dei signori e quella degli schiavi.' },
+  { id:25, type:'flashcard', topic:'nietzsche', q:'Cosa distingue la "morale dei signori" da quella degli schiavi?', a:'I signori (guerrieri) definiscono buono ciò che è forza, coraggio, vitalità; gli schiavi — istigati dai sacerdoti — ribaltano i valori, chiamando buoni umiltà e debolezza.' },
+  // ===== FLASHCARD — FREUD =====
+  { id:26, type:'flashcard', topic:'freud', q:'Cos\'è la psicoanalisi secondo Freud?', a:'Una teoria della psiche umana, una terapia per i disturbi mentali e una riflessione sulla società, la morale e la religione — ha rivoluzionato l\'immagine dell\'io.' },
+  { id:27, type:'flashcard', topic:'freud', q:'Cos\'è l\'inconscio per Freud?', a:'Una vasta zona della psiche inaccessibile alla coscienza, contenente impulsi, desideri e ricordi rimossi, prevalentemente di natura sessuale, che continuano ad agire nell\'individuo.' },
+  { id:28, type:'flashcard', topic:'freud', q:'Cos\'è il metodo catartico?', a:'Tecnica terapeutica basata sull\'ipnosi: far riaffiorare eventi traumatici dimenticati per liberare le energie emotive bloccate e guarire i sintomi.' },
+  { id:29, type:'flashcard', topic:'freud', q:'Cos\'è la rimozione?', a:'Meccanismo di difesa inconscio: eliminazione dalla coscienza di idee, fatti o tendenze inaccettabili per l\'individuo — diverso dalla repressione cosciente.' },
+  { id:30, type:'flashcard', topic:'freud', q:'Cos\'è il metodo delle libere associazioni?', a:'Il paziente, in stato di rilassamento, riferisce tutto ciò che gli viene in mente partendo da sogni, lapsus o atti mancati, aggirando le resistenze della censura psichica.' },
+  { id:31, type:'flashcard', topic:'freud', q:'Cosa sono il contenuto manifesto e latente del sogno?', a:'Il contenuto manifesto è ciò che ricordiamo del sogno; il latente è il significato nascosto, fatto di desideri inconsci che si esprimono in forma mascherata.' },
+  { id:32, type:'flashcard', topic:'freud', q:'Cos\'è il lavoro onirico?', a:'Il processo di trasformazione del contenuto latente in manifesto tramite condensazione, spostamento, dispersione e drammatizzazione per aggirare la censura.' },
+  { id:33, type:'flashcard', topic:'freud', q:'Quali sono le tre istanze della seconda topica freudiana?', a:'Es (vita pulsionale, principio del piacere), Io (mediatore, principio di realtà), Super-io (coscienza morale, principio morale).' },
+  { id:34, type:'flashcard', topic:'freud', q:'Cos\'è l\'Es per Freud?', a:'La componente irrazionale e inconscia della psiche: un calderone di impulsi che seguono il principio del piacere, senza regole morali né logica.' },
+  { id:35, type:'flashcard', topic:'freud', q:'Cos\'è il Super-io per Freud?', a:'La coscienza morale: l\'insieme dei valori, divieti e ideali interiorizzati dall\'educazione e dalla società. In parte cosciente, in parte inconscio.' },
+  { id:36, type:'flashcard', topic:'freud', q:'Cos\'è l\'Io per Freud?', a:'Il mediatore tra Es, Super-io e mondo esterno: organizza le pulsioni dell\'Es cercando di soddisfarle nel rispetto del Super-io e della realtà.' },
+  { id:37, type:'flashcard', topic:'freud', q:'Cos\'è la nevrosi per Freud?', a:'Uno squilibrio psichico in cui l\'Io non riesce a mediare tra le pulsioni dell\'Es e le esigenze del Super-io, generando sintomi patologici.' },
+  { id:38, type:'flashcard', topic:'freud', q:'Cos\'è un lapsus per Freud?', a:'Un errore involontario nel parlare o scrivere causato da una tendenza inconscia che turba l\'intenzione cosciente — spia di un conflitto interiore rimosso.' },
+  { id:39, type:'flashcard', topic:'freud', q:'Cos\'è un atto mancato per Freud?', a:'Una disfunzione comportamentale (dimenticanza, incidente) causata da elementi rimossi che tendono a emergere aggirando la censura.' },
+  { id:40, type:'flashcard', topic:'freud', q:'Cos\'è l\'isteria per Freud?', a:'Stato patologico della psiche che si manifesta con somatizzazioni: i disturbi psichici producono sintomi corporei come paralisi, tosse nervosa, afasia.' },
+
+  // ===== VERO/FALSO — NIETZSCHE =====
+  { id:41, type:'tf', topic:'nietzsche', q:'Nietzsche si laurea in filologia, dopo essersi inizialmente iscritto a teologia.', correct:true },
+  { id:42, type:'tf', topic:'nietzsche', q:'Secondo Nietzsche, Euripide ha dato più spazio al coro e allo spirito dionisiaco rispetto a Sofocle.', correct:false },
+  { id:43, type:'tf', topic:'nietzsche', q:'La "nascita della tragedia" è dedicata a Wagner, di cui Nietzsche ammira lo spirito dionisiaco.', correct:true },
+  { id:44, type:'tf', topic:'nietzsche', q:'Per Nietzsche, la verità è qualcosa di oggettivo e universale che la scienza può scoprire.', correct:false },
+  { id:45, type:'tf', topic:'nietzsche', q:'Nietzsche sostiene che i fatti sono stupidi e hanno sempre bisogno dell\'interprete.', correct:true },
+  { id:46, type:'tf', topic:'nietzsche', q:'L\'eterno ritorno è una concezione lineare del tempo simile a quella cristiana.', correct:false },
+  { id:47, type:'tf', topic:'nietzsche', q:'La sorella di Nietzsche ha contribuito ad avvicinare il suo pensiero al nazismo manipolando i suoi manoscritti.', correct:true },
+  { id:48, type:'tf', topic:'nietzsche', q:'Nietzsche considerava Socrate un eroe dionisiaco e un modello positivo.', correct:false },
+  { id:49, type:'tf', topic:'nietzsche', q:'Il sottotitolo dello Zarathustra è "un libro per tutti e per nessuno".', correct:true },
+  { id:50, type:'tf', topic:'nietzsche', q:'Nietzsche condivide con Schopenhauer sia la diagnosi del dolore dell\'esistenza sia il rimedio dell\'ascesi.', correct:false },
+  { id:51, type:'tf', topic:'nietzsche', q:'Secondo Nietzsche il rovesciamento dei valori (morale degli schiavi) è stato avviato dai sacerdoti, non dagli schiavi direttamente.', correct:true },
+  { id:52, type:'tf', topic:'nietzsche', q:'La storia critica, secondo Nietzsche, è quella in cui l\'uomo guarda con amore alle proprie radici.', correct:false },
+  { id:53, type:'tf', topic:'nietzsche', q:'Il superuomo è per Nietzsche una figura già presente nella storia, come Napoleone o gli uomini del Rinascimento.', correct:false },
+  { id:54, type:'tf', topic:'nietzsche', q:'L\'oblio è per Nietzsche un rimedio all\'eccesso di storicismo, non la cancellazione totale del passato.', correct:true },
+  { id:55, type:'tf', topic:'nietzsche', q:'Zarathustra inizia la predicazione a 30 anni, come Gesù Cristo.', correct:true },
+  { id:56, type:'tf', topic:'nietzsche', q:'Nietzsche era contrario all\'antisemitismo e si separò anche dalla sorella per questa ragione.', correct:true },
+  { id:57, type:'tf', topic:'nietzsche', q:'La filosofia del mattino corrisponde alla fase matura in cui Nietzsche elabora il concetto di superuomo.', correct:false },
+  { id:58, type:'tf', topic:'nietzsche', q:'Il perspettivismo di Nietzsche implica che esistano infinite possibili interpretazioni della realtà, nessuna assoluta.', correct:true },
+  { id:59, type:'tf', topic:'nietzsche', q:'Nella concezione ciclica del tempo ogni istante contiene in sé il proprio valore e non punta verso una meta finale.', correct:true },
+  { id:60, type:'tf', topic:'nietzsche', q:'L\'episodio del cavallo a Torino segna per Nietzsche l\'inizio di un periodo di grande produttività filosofica.', correct:false },
+  // ===== VERO/FALSO — FREUD =====
+  { id:61, type:'tf', topic:'freud', q:'Freud abbandona il metodo catartico a causa del rapporto di dipendenza affettiva che si instaurava tra paziente e terapeuta.', correct:true },
+  { id:62, type:'tf', topic:'freud', q:'Il contenuto manifesto del sogno è il significato nascosto fatto di desideri inconsci.', correct:false },
+  { id:63, type:'tf', topic:'freud', q:'Freud considera la sessualità un elemento centrale nell\'insorgenza delle patologie nevrotiche.', correct:true },
+  { id:64, type:'tf', topic:'freud', q:'Secondo la prima topica freudiana, la coscienza costituisce la parte più ampia della psiche.', correct:false },
+  { id:65, type:'tf', topic:'freud', q:'Il pre-conscio contiene elementi che, con uno sforzo di memoria, possono essere riportati alla coscienza.', correct:true },
+  { id:66, type:'tf', topic:'freud', q:'Il Super-io è completamente cosciente e non ha componenti inconsce.', correct:false },
+  { id:67, type:'tf', topic:'freud', q:'Freud sperimentò la cocaina su sé stesso e su un amico, convinto della sua innocuità.', correct:true },
+  { id:68, type:'tf', topic:'freud', q:'L\'ipnosi, secondo Freud, risolve definitivamente il conflitto interiore alla base della malattia.', correct:false },
+  { id:69, type:'tf', topic:'freud', q:'Nel metodo delle libere associazioni il paziente è invitato a riferire anche pensieri che sembrano irrilevanti.', correct:true },
+  { id:70, type:'tf', topic:'freud', q:'La condensazione onirica consiste nello spostare l\'attenzione dall\'elemento principale a quelli secondari.', correct:false },
+  { id:71, type:'tf', topic:'freud', q:'Il caso di Anna O. è stato trattato direttamente da Freud con il metodo ipnotico.', correct:false },
+  { id:72, type:'tf', topic:'freud', q:'Freud paragona la psiche a un iceberg, dove la coscienza è solo la punta visibile.', correct:true },
+  { id:73, type:'tf', topic:'freud', q:'La psicoanalisi è considerata la terza grande rivoluzione della storia occidentale dopo quella galileiana e darwiniana.', correct:true },
+  { id:74, type:'tf', topic:'freud', q:'La nevrosi ossessiva implica il controllo consapevole dei propri pensieri e azioni compulsive.', correct:false },
+  { id:75, type:'tf', topic:'freud', q:'Nel metodo delle libere associazioni, l\'analista è seduto di fronte al paziente per mantenere il contatto visivo.', correct:false },
+
+  // ===== SCELTA MULTIPLA — NIETZSCHE =====
+  { id:76, type:'mc', topic:'nietzsche', q:'Quale opera di Nietzsche introduce le tematiche dell\'eterno ritorno, del superuomo e della volontà di potenza?', options:['Umano troppo umano','La gaia scienza','Così parlò Zarathustra','Genealogia della morale'], correct:2 },
+  { id:77, type:'mc', topic:'nietzsche', q:'A quale filosofo Nietzsche dedica "Umano troppo umano"?', options:['Schopenhauer','Kant','Voltaire','Hegel'], correct:2 },
+  { id:78, type:'mc', topic:'nietzsche', q:'Secondo Nietzsche, chi ha inaugurato la tradizione che svaluta gli istinti a favore della ragione?', options:['Platone','Socrate','Euripide','Aristotele'], correct:1 },
+  { id:79, type:'mc', topic:'nietzsche', q:'Cos\'è lo "spirito di gravità" che accompagna Zarathustra nell\'ascesa della montagna?', options:['La volontà di potenza','L\'amor fati','Le dottrine del passato che opprimono l\'uomo','Lo spirito dionisiaco'], correct:2 },
+  { id:80, type:'mc', topic:'nietzsche', q:'In quale città avviene l\'episodio del cavallo che segna il crollo psichico di Nietzsche?', options:['Basilea','Venezia','Torino','Parigi'], correct:2 },
+  { id:81, type:'mc', topic:'nietzsche', q:'Quale termine Gianni Vattimo propone per tradurre "Übermensch"?', options:['Superuomo','Ultranomo','Oltreuomo','Uomo assoluto'], correct:2 },
+  { id:82, type:'mc', topic:'nietzsche', q:'Cosa rappresenta il serpente che si morde la coda nell\'iconografia dell\'eterno ritorno?', options:['La morte di Dio','Il tempo ciclico','La volontà di potenza','Il nichilismo passivo'], correct:1 },
+  { id:83, type:'mc', topic:'nietzsche', q:'Quale tipo di storia Nietzsche definisce utile a chi "soffre e ha bisogno di liberarsi dal passato"?', options:['Monumentale','Antiquaria','Critica','Progressiva'], correct:2 },
+  { id:84, type:'mc', topic:'nietzsche', q:'Quale opera di Nietzsche conclude la fase distruttiva del suo pensiero annunciando la morte di Dio?', options:['Crepuscolo degli dei','La gaia scienza','Così parlò Zarathustra','Ecce Homo'], correct:1 },
+  { id:85, type:'mc', topic:'nietzsche', q:'Chi, secondo Nietzsche, incarna il rovesciamento dei valori che ha dato origine alla "morale degli schiavi"?', options:['I guerrieri','Gli schiavi direttamente','I sacerdoti','I filosofi'], correct:2 },
+  { id:86, type:'mc', topic:'nietzsche', q:'Quale affermazione riassume meglio il prospettivismo di Nietzsche?', options:['Esistono fatti oggettivi che la scienza può conoscere','Non esistono fatti, solo interpretazioni','La verità si raggiunge con la ragione','La morale è oggettiva e universale'], correct:1 },
+  { id:87, type:'mc', topic:'nietzsche', q:'Come viene chiamato il terzo periodo del pensiero di Nietzsche?', options:['Filosofia del mattino','Fase filologico-romantica','Filosofia del meriggio','Filosofia del tramonto'], correct:2 },
+  { id:88, type:'mc', topic:'nietzsche', q:'Quale personaggio storico-poetico usa Nietzsche come protagonista dello Zarathustra e perché?', options:['Omero, fondatore della poesia epica','Zarathustra persiano, fondatore della morale, per affidargli l\'annuncio del suo superamento','Diogene, filosofo cinico','Dioniso, dio della vitalità'], correct:1 },
+  { id:89, type:'mc', topic:'nietzsche', q:'Che cosa intende Nietzsche quando dice che "il mare" può accogliere il fiume senza diventare impuro?', options:['La natura supera la cultura','Il superuomo può accogliere l\'uomo vecchio e superarlo senza esserne contaminato','L\'arte purifica la morale','Dio è la fonte dei valori'], correct:1 },
+  { id:90, type:'mc', topic:'nietzsche', q:'Quale posizione assume Nietzsche rispetto al dolore dell\'esistenza, differenziandosi da Schopenhauer?', options:['Ascesi e rinuncia','Ignoranza del problema','Accettazione gioiosa della vita così com\'è','Ricerca di un ordine razionale'], correct:2 },
+  { id:91, type:'mc', topic:'nietzsche', q:'Quale delle seguenti opere appartiene all\'ultimo periodo (filosofia del tramonto)?', options:['La nascita della tragedia','Umano troppo umano','Così parlò Zarathustra','L\'Anticristo'], correct:3 },
+  { id:92, type:'mc', topic:'nietzsche', q:'Cosa significa per Nietzsche che la filosofia deve adottare un metodo "genealogico"?', options:['Studiare la genealogia delle famiglie nobiliari','Risalire a ritroso alle origini storiche e umane dei valori morali','Seguire la logica di Aristotele','Applicare il metodo scientifico positivista'], correct:1 },
+  { id:93, type:'mc', topic:'nietzsche', q:'Il nichilismo attivo per Nietzsche è:',options:['Un atteggiamento di rassegnazione di fronte al vuoto','La posizione degli spiriti liberi che trasformano il vuoto in creatività','La negazione di ogni valore','La credenza in un nuovo Dio'], correct:1},
+  { id:94, type:'mc', topic:'nietzsche', q:'Cosa afferma Nietzsche riguardo alle chiese cristiane nell\'era moderna?', options:['Sono luoghi di celebrazione autentica','Sono il simbolo del potere dionisiaco','Sono residui inutili del passato dove si ratifica la scomparsa di Dio','Sono il centro del rinnovamento morale'], correct:2 },
+  { id:95, type:'mc', topic:'nietzsche', q:'Qual era il lavoro di Nietzsche prima di diventare filosofo a tempo pieno?', options:['Medico','Professore di lingua e letteratura greca a Basilea','Giurista','Ingegnere'], correct:1 },
+
+  // ===== SCELTA MULTIPLA — FREUD =====
+  { id:96, type:'mc', topic:'freud', q:'Quale opera è considerata l\'atto di nascita della psicoanalisi?', options:['Studi sull\'isteria','La psicopatologia della vita quotidiana','L\'interpretazione dei sogni','L\'io e l\'Es'], correct:2 },
+  { id:97, type:'mc', topic:'freud', q:'Qual è la differenza tra rimozione e repressione secondo Freud?', options:['Sono sinonimi','La rimozione è inconscia, la repressione è un tentativo cosciente di non pensare a qualcosa','La repressione è inconscia, la rimozione è cosciente','La rimozione riguarda solo i sogni'], correct:1 },
+  { id:98, type:'mc', topic:'freud', q:'Quale tecnica onirica consiste nel convertire pensieri astratti in scene concrete?', options:['Condensazione','Spostamento','Drammatizzazione','Dispersione'], correct:2 },
+  { id:99, type:'mc', topic:'freud', q:'Cosa sono le "due topiche" freudiane?', options:['Due teorie sulla sessualità','I due modelli strutturali della psiche elaborati in periodi diversi','Due metodi terapeutici alternativi','Due fasi della vita psichica'], correct:1 },
+  { id:100, type:'mc', topic:'freud', q:'La nevrosi ossessiva è caratterizzata da:', options:['Paralisi fisiche senza cause organiche','Presenza ossessiva di pensieri o ripetizione compulsiva di comportamenti','Perdita totale della memoria','Allucinazioni visive'], correct:1 },
+  { id:101, type:'mc', topic:'freud', q:'Cosa scoprì Breuer ipnotizzando Anna O. riguardo all\'idrofobia?', options:['Aveva una lesione cerebrale','Aveva visto bere il cane della governante odiata da un bicchiere e aveva rimosso il ricordo','Era stata avvelenata','Aveva una malattia genetica'], correct:1 },
+  { id:102, type:'mc', topic:'freud', q:'Quale dei seguenti NON è un motivo per cui Freud abbandona l\'ipnosi?', options:['I sintomi si ripresentavano all\'interruzione della terapia','Non tutti i pazienti erano ipnotizzabili','Era troppo costosa economicamente','Creava una dipendenza affettiva tra paziente e terapeuta'], correct:2 },
+  { id:103, type:'mc', topic:'freud', q:'Quale principio regola l\'Es?', options:['Principio di realtà','Principio morale','Principio del piacere','Principio di causalità'], correct:2 },
+  { id:104, type:'mc', topic:'freud', q:'L\'opera "L\'io e l\'Es" appartiene a quale fase del pensiero freudiano?', options:['Prima del 1900','Tra 1900 e 1910','Dopo il 1920','Durante la Prima Guerra Mondiale'], correct:2 },
+  { id:105, type:'mc', topic:'freud', q:'Quale delle seguenti è una caratteristica del metodo delle libere associazioni?', options:['Il paziente deve rispondere solo a domande dirette del terapeuta','L\'analista è seduto di fronte al paziente','Il paziente parla di tutto ciò che gli viene in mente, anche l\'apparentemente irrilevante','Il terapeuta usa l\'ipnosi per far parlare il paziente'], correct:2 },
+  { id:106, type:'mc', topic:'freud', q:'La psicoanalisi come terapia mira principalmente a:', options:['Eliminare chirurgicamente lesioni cerebrali','Allargare i confini della coscienza recuperando i territori dell\'inconscio','Insegnare norme morali al paziente','Sviluppare la forza di volontà'], correct:1 },
+  { id:107, type:'mc', topic:'freud', q:'Cosa fa "scomparire" i sintomi durante la terapia ipnotica, secondo Freud?', options:['L\'effetto farmacologico della trance','Il sonno ristoratore','Il potere di suggestione del terapeuta sul paziente','La risoluzione del conflitto interiore'], correct:2 },
+  { id:108, type:'mc', topic:'freud', q:'In quale opera Freud analizza i lapsus e gli atti mancati?', options:['L\'interpretazione dei sogni','L\'io e l\'Es','La psicopatologia della vita quotidiana','Studi sull\'isteria'], correct:2 },
+  { id:109, type:'mc', topic:'freud', q:'Quale studioso francese aveva il massimo know-how sull\'isteria al tempo di Freud?', options:['Breuer','Charcot','Lacan','Janet'], correct:1 },
+  { id:110, type:'mc', topic:'freud', q:'Freud confronta il meccanismo della rimozione a una metafora dove un disturbatore viene allontanato da una conferenza. Cosa rappresenta il "disturbatore"?', options:['Il Super-io','L\'analista','L\'impulso rimosso','Il sogno'], correct:2 },
+
+  // ===== COMPLETAMENTO — NIETZSCHE =====
+  { id:111, type:'fill', topic:'nietzsche', q:'Nietzsche nasce nell\'anno ________.', answer:'1844', hint:'Anno di nascita' },
+  { id:112, type:'fill', topic:'nietzsche', q:'Il metodo con cui Nietzsche risale alle origini dei valori morali si chiama metodo ________.', answer:'genealogico', hint:'Tipo di metodo' },
+  { id:113, type:'fill', topic:'nietzsche', q:'L\'opera in cui Nietzsche annuncia la morte di Dio per la prima volta si intitola "La ________ scienza".', answer:'gaia', hint:'Aggettivo' },
+  { id:114, type:'fill', topic:'nietzsche', q:'La capacità di amare e volere il proprio destino si chiama ________ ________.', answer:'amor fati', hint:'Locuzione latina' },
+  { id:115, type:'fill', topic:'nietzsche', q:'Lo spirito di liberazione critica che si oppone al "tu devi" con "io voglio" è simboleggiato dal ________.', answer:'leone', hint:'Animale' },
+  { id:116, type:'fill', topic:'nietzsche', q:'La creazione artistica che porta nuovi valori dopo la morte di Dio coincide con la ________ di potenza.', answer:'volontà', hint:'Prima parola del concetto' },
+  { id:117, type:'fill', topic:'nietzsche', q:'Il filosofo cinico a cui allude Nietzsche nell\'episodio dell\'uomo folle è ________ di Sinope.', answer:'Diogene', hint:'Nome proprio' },
+  { id:118, type:'fill', topic:'nietzsche', q:'Le quattro considerazioni inattuali sono definite "inattuali" perché contengono tesi in contrasto con i ________ dell\'epoca.', answer:'valori', hint:'Sostantivo plurale' },
+  { id:119, type:'fill', topic:'nietzsche', q:'La coesistenza armoniosa di apollineo e dionisiaco si trovava nelle tragedie di Eschilo e ________.', answer:'Sofocle', hint:'Tragediografo greco' },
+  { id:120, type:'fill', topic:'nietzsche', q:'L\'edizione critica delle opere di Nietzsche che ne ha permesso la rivalutazione nel dopoguerra è quella di Colli e ________.', answer:'Montinari', hint:'Cognome dello studioso italiano' },
+  { id:121, type:'fill', topic:'nietzsche', q:'Il periodo della "filosofia del mattino" è anche detto fase ________ per la sua carica critica verso i fondamenti morali.', answer:'illuministica', hint:'Aggettivo riferito al movimento settecentesco' },
+  { id:122, type:'fill', topic:'nietzsche', q:'La storia che guarda con amore alle radici della tradizione si chiama storia ________.', answer:'antiquaria', hint:'Aggettivo da antiquario' },
+  { id:123, type:'fill', topic:'nietzsche', q:'Per Nietzsche, il rimedio all\'eccesso di storicismo è l\'________, ovvero liberarsi dal nozionismo passivo.', answer:'oblio', hint:'Sostantivo: dimenticanza controllata' },
+  { id:124, type:'fill', topic:'nietzsche', q:'La condizione del superuomo che abbraccia gioiosamente la ripetizione eterna si chiama amor ________.', answer:'fati', hint:'Seconda parola della locuzione latina' },
+  { id:125, type:'fill', topic:'nietzsche', q:'Il periodo giovanile di Nietzsche è detto anche fase ________.', answer:'filologico-romantica', hint:'Due aggettivi uniti da trattino' },
+
+  // ===== COMPLETAMENTO — FREUD =====
+  { id:126, type:'fill', topic:'freud', q:'Il metodo terapeutico che Freud elabora abbandonando l\'ipnosi si chiama metodo delle libere ________.', answer:'associazioni', hint:'Sostantivo plurale' },
+  { id:127, type:'fill', topic:'freud', q:'L\'isteria deriva dal greco ________, che significa utero.', answer:'isteros', hint:'Termine greco' },
+  { id:128, type:'fill', topic:'freud', q:'Il modello della psiche elaborato da Freud dopo il 1920 comprende Es, Io e ________.', answer:'Super-io', hint:'Terza istanza' },
+  { id:129, type:'fill', topic:'freud', q:'Il processo di trasformazione del contenuto latente in manifesto si chiama ________ onirico.', answer:'lavoro', hint:'Sostantivo' },
+  { id:130, type:'fill', topic:'freud', q:'La tecnica onirica in cui un elemento acquista un significato aggiuntivo si chiama ________.', answer:'condensazione', hint:'Termine del lavoro onirico' },
+  { id:131, type:'fill', topic:'freud', q:'L\'opera del 1901 in cui Freud analizza lapsus e atti mancati si intitola "La ________ della vita quotidiana".', answer:'psicopatologia', hint:'Sostantivo compound' },
+  { id:132, type:'fill', topic:'freud', q:'Il medico austriaco che introdusse Freud al metodo catartico e al caso di Anna O. si chiama ________.', answer:'Breuer', hint:'Cognome' },
+  { id:133, type:'fill', topic:'freud', q:'Il metodo terapeutico che prevede la scarica emotiva tramite rievocazione di fatti traumatici si chiama metodo ________.', answer:'catartico', hint:'Aggettivo dal greco catarsi' },
+  { id:134, type:'fill', topic:'freud', q:'La sostanza che Freud sperimentò su sé stesso credendola innocua era la ________.', answer:'cocaina', hint:'Alcaloide' },
+  { id:135, type:'fill', topic:'freud', q:'Nella prima topica freudiana la zona che contiene elementi temporaneamente dimenticati ma recuperabili si chiama ________.', answer:'pre-conscio', hint:'Zona intermedia' },
+  { id:136, type:'fill', topic:'freud', q:'Il principio che governa l\'Io, mediatore tra Es e realtà, si chiama principio di ________.', answer:'realtà', hint:'Sostantivo' },
+  { id:137, type:'fill', topic:'freud', q:'La fase del sonno in cui si sogna si chiama ________, caratterizzata dai rapidi movimenti oculari.', answer:'REM', hint:'Sigla inglese' },
+  { id:138, type:'fill', topic:'freud', q:'Lo studioso francese esperto di isteria da cui Freud andò a Parigi con una borsa di studio si chiama ________.', answer:'Charcot', hint:'Cognome francese' },
+  { id:139, type:'fill', topic:'freud', q:'L\'opera del 1923 in cui Freud elabora la seconda topica si intitola "L\'Io e l\'________.', answer:'Es', hint:'Pronome neutro tedesco' },
+  { id:140, type:'fill', topic:'freud', q:'La "resistenza" nella terapia psicoanalitica è il desiderio ________ del paziente di conservare nell\'inconscio gli impulsi rimossi.', answer:'inconsapevole', hint:'Aggettivo' },
+
+  // ===== DOMANDE MISTE AVANZATE =====
+  { id:141, type:'tf', topic:'nietzsche', q:'Secondo Nietzsche, la tragedia greca muore con Euripide perché in lui l\'impulso apollineo inizia a prevalere su quello dionisiaco.', correct:true },
+  { id:142, type:'mc', topic:'nietzsche', q:'Quale tra questi NON è un tema del quarto periodo (filosofia del tramonto) di Nietzsche?', options:['Critica alla morale cristiana','Metodo genealogico','Teoria dell\'eterno ritorno','Critica a Wagner'], correct:2 },
+  { id:143, type:'tf', topic:'freud', q:'Per Freud, i sogni hanno lo scopo di proteggere il sonno dell\'individuo.', correct:true },
+  { id:144, type:'mc', topic:'freud', q:'Quale delle seguenti tecniche del lavoro onirico sposta l\'attenzione dall\'elemento principale a quelli secondari per ingannare la censura?', options:['Condensazione','Spostamento','Dispersione','Drammatizzazione'], correct:1 },
+  { id:145, type:'fill', topic:'nietzsche', q:'La terza metamorfosi dello spirito, simbolo del superuomo, è il ________.', answer:'fanciullo', hint:'Sostantivo' },
+  { id:146, type:'tf', topic:'nietzsche', q:'Per Nietzsche, nella concezione lineare del tempo ogni istante ha valore in sé stesso indipendentemente dagli altri.', correct:false },
+  { id:147, type:'mc', topic:'freud', q:'Qual è l\'obiettivo ultimo della terapia psicoanalitica secondo Freud?', options:['Eliminare tutti gli impulsi inconsci','Allargare i confini della coscienza riconquistando i territori dell\'inconscio','Rafforzare il Super-io','Potenziare l\'Es'], correct:1 },
+  { id:148, type:'fill', topic:'nietzsche', q:'Il simbolo del "sì totale al mondo" e dell\'accettazione gioiosa della vita è Dio ________.', answer:'Dioniso', hint:'Nome del dio greco' },
+  { id:149, type:'tf', topic:'freud', q:'Freud e Breuer non ebbero mai disaccordi teorici: la loro amicizia rimase solida fino alla fine.', correct:false },
+  { id:150, type:'mc', topic:'nietzsche', q:'Quale concetto collega l\'eterno ritorno alla critica di Nietzsche contro storicismo ed evoluzionismo?', options:['Il tempo lineare non lascia spazio alla libertà individuale','Il tempo ciclico sopprime anch\'esso la libertà','La storia progredisce verso una meta','La scienza può spiegare il tempo'], correct:0 },
+];
+
+let correctCount = 0;
+let wrongCount = 0;
+let doneCount = 0;
+let activeFilter = 'all';
+
+const container = document.getElementById('cards-container');
+
+function buildCards() {
+  container.innerHTML = '';
+  questions.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `card-${q.id}`;
+    card.dataset.topic = q.topic;
+    card.dataset.type = q.type;
+
+    const topRow = `
+      <div class="card-top">
+        <span class="card-num">#${String(q.id).padStart(3,'0')}</span>
+        <div class="tags">
+          <span class="tag tag-${q.topic}">${q.topic === 'nietzsche' ? 'Nietzsche' : 'Freud'}</span>
+          <span class="tag tag-type">${q.type === 'tf' ? 'V/F' : q.type === 'mc' ? 'Multipla' : q.type === 'fill' ? 'Completa' : 'Flashcard'}</span>
+        </div>
+      </div>`;
+
+    let body = '';
+
+    if (q.type === 'flashcard') {
+      card.style.perspective = '1000px';
+      body = `
+        <div class="flashcard-inner" id="fi-${q.id}">
+          <div class="flashcard-front">
+            <p class="card-question">${q.q}</p>
+            <span class="flip-hint">↻ clicca per vedere la risposta</span>
+          </div>
+          <div class="flashcard-back">
+            <div class="answer-label">Risposta</div>
+            <div class="answer-text">${q.a}</div>
+          </div>
+        </div>`;
+      card.addEventListener('click', () => {
+        document.getElementById(`fi-${q.id}`).classList.toggle('flipped');
+        if (!card.classList.contains('answered')) {
+          card.classList.add('answered');
+          doneCount++;
+          updateStats();
+        }
+      });
+    } else if (q.type === 'tf') {
+      body = `
+        <p class="card-question">${q.q}</p>
+        <div class="tf-buttons">
+          <button class="tf-btn" data-val="true" onclick="answerTF(${q.id}, true, this)">✓ Vero</button>
+          <button class="tf-btn" data-val="false" onclick="answerTF(${q.id}, false, this)">✗ Falso</button>
+        </div>`;
+    } else if (q.type === 'mc') {
+      const opts = q.options.map((o, i) => `
+        <button class="mc-btn" onclick="answerMC(${q.id}, ${i}, this)">
+          <span class="opt-letter">${String.fromCharCode(65+i)}.</span> ${o}
+        </button>`).join('');
+      body = `
+        <p class="card-question">${q.q}</p>
+        <div class="mc-options">${opts}</div>`;
+    } else if (q.type === 'fill') {
+      body = `
+        <p class="card-question">${q.q}</p>
+        <div class="fill-wrap">
+          <input class="fill-input" id="fill-${q.id}" type="text" placeholder="${q.hint || 'Scrivi qui…'}" autocomplete="off" spellcheck="false">
+          <button class="fill-submit" onclick="answerFill(${q.id})">Conferma →</button>
+          <span class="feedback-text" id="fb-${q.id}"></span>
+        </div>`;
+    }
+
+    card.innerHTML = topRow + body + `<div class="result-badge" id="rb-${q.id}"></div>`;
+
+    // fill enter key
+    if (q.type === 'fill') {
+      card.querySelector('.fill-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') answerFill(q.id);
+      });
+    }
+
+    container.appendChild(card);
+  });
+  applyFilter(activeFilter);
+}
+
+window.answerTF = function(id, val, btn) {
+  const q = questions.find(x => x.id === id);
+  const card = document.getElementById(`card-${id}`);
+  if (card.classList.contains('answered')) return;
+  const btns = card.querySelectorAll('.tf-btn');
+  const isCorrect = (val === q.correct);
+  btns.forEach(b => {
+    const bVal = b.dataset.val === 'true';
+    if (bVal === q.correct) b.classList.add('reveal-correct');
+    if (b === btn && !isCorrect) b.classList.add('wrong');
+    if (b === btn && isCorrect) b.classList.add('correct');
+  });
+  markDone(id, isCorrect);
+};
+
+window.answerMC = function(id, idx, btn) {
+  const q = questions.find(x => x.id === id);
+  const card = document.getElementById(`card-${id}`);
+  if (card.classList.contains('answered')) return;
+  const btns = card.querySelectorAll('.mc-btn');
+  const isCorrect = (idx === q.correct);
+  btns.forEach((b, i) => {
+    if (i === q.correct) b.classList.add('reveal-correct');
+    if (b === btn && !isCorrect) b.classList.add('wrong');
+    if (b === btn && isCorrect) b.classList.add('correct');
+  });
+  markDone(id, isCorrect);
+};
+
+window.answerFill = function(id) {
+  const q = questions.find(x => x.id === id);
+  const card = document.getElementById(`card-${id}`);
+  if (card.classList.contains('answered')) return;
+  const input = document.getElementById(`fill-${id}`);
+  const fb = document.getElementById(`fb-${id}`);
+  const userVal = input.value.trim().toLowerCase();
+  const correctVal = q.answer.toLowerCase();
+  const isCorrect = userVal === correctVal || correctVal.split('/').some(v => userVal === v.trim());
+  input.classList.add(isCorrect ? 'correct' : 'wrong');
+  fb.textContent = isCorrect ? '✓ Corretto!' : `✗ Risposta: ${q.answer}`;
+  fb.className = 'feedback-text' + (isCorrect ? '' : ' wrong');
+  markDone(id, isCorrect);
+};
+
+function markDone(id, isCorrect) {
+  const card = document.getElementById(`card-${id}`);
+  card.classList.add('answered');
+  doneCount++;
+  if (isCorrect) correctCount++;
+  else wrongCount++;
+  const rb = document.getElementById(`rb-${id}`);
+  rb.textContent = isCorrect ? '✓' : '✗';
+  rb.classList.add('show', isCorrect ? 'correct' : 'wrong');
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('done-count').textContent = doneCount;
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrongCount;
+  document.getElementById('remaining-count').textContent = questions.length - doneCount;
+  const pct = doneCount > 0 ? Math.round((correctCount / doneCount) * 100) : 0;
+  document.getElementById('score-pct').textContent = doneCount > 0 ? pct + '%' : '—';
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = ((doneCount / questions.length) * 100) + '%';
+  document.getElementById('progress-text').textContent = `${doneCount} / ${questions.length}`;
+}
+
+function applyFilter(filter) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.className = 'filter-btn';
+    if (b.dataset.filter === filter) b.classList.add(filter === 'freud' ? 'active-f' : 'active');
+  });
+  document.querySelectorAll('.card').forEach(card => {
+    const t = card.dataset.topic;
+    const tp = card.dataset.type;
+    let show = false;
+    if (filter === 'all') show = true;
+    else if (filter === 'nietzsche') show = t === 'nietzsche';
+    else if (filter === 'freud') show = t === 'freud';
+    else show = tp === filter;
+    card.classList.toggle('hidden', !show);
+  });
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  correctCount = 0; wrongCount = 0; doneCount = 0;
+  updateStats();
+  buildCards();
+});
+
+buildCards();
+</script>
+</body>
+</html>
